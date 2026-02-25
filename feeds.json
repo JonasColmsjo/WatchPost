@@ -1,0 +1,706 @@
+[
+  {
+    "name": "CIRCL OSINT Feed",
+    "url": "https://www.circl.lu/doc/misp/feed-osint",
+    "provider": "CIRCL",
+    "format": "misp",
+    "category": "MISP-native OSINT",
+    "region": "Europe (Luxembourg)"
+  },
+  {
+    "name": "The Botvrij.eu Data",
+    "url": "https://www.botvrij.eu/data/feed-osint",
+    "provider": "Botvrij.eu",
+    "format": "misp",
+    "category": "MISP-native OSINT",
+    "region": "Europe (Netherlands)"
+  },
+  {
+    "name": "DigitalSide Threat-Intel OSINT Feed",
+    "url": "https://osint.digitalside.it/Threat-Intel/digitalside-misp-feed/",
+    "provider": "osint.digitalside.it",
+    "format": "misp",
+    "category": "MISP-native OSINT",
+    "region": "Europe (Italy)"
+  },
+  {
+    "name": "Threatfox (MISP)",
+    "url": "https://threatfox.abuse.ch/downloads/misp/",
+    "provider": "abuse.ch",
+    "format": "misp",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "MalwareBazaar (MISP)",
+    "url": "https://bazaar.abuse.ch/downloads/misp/",
+    "provider": "abuse.ch",
+    "format": "misp",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "URLhaus (MISP)",
+    "url": "https://urlhaus.abuse.ch/downloads/misp/",
+    "provider": "abuse.ch",
+    "format": "misp",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "Infoblox Threat Intelligence",
+    "url": "https://raw.githubusercontent.com/infobloxopen/threat-intelligence/main/indicators/misp",
+    "provider": "infoblox.com",
+    "format": "misp",
+    "category": "MISP-native OSINT",
+    "region": "US"
+  },
+  {
+    "name": "Roesti - Repackaged OSINT",
+    "url": "https://rosti.64617461.xyz/downloads/misp/",
+    "provider": "bin.re",
+    "format": "misp",
+    "category": "MISP-native OSINT",
+    "region": "Europe"
+  },
+  {
+    "name": "ELLIO IP Feed (Community)",
+    "url": "https://cdn.ellio.tech/community-feed",
+    "provider": "ellio.tech",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Europe (Czech Republic)"
+  },
+  {
+    "name": "Feodo IP Blocklist",
+    "url": "https://feodotracker.abuse.ch/downloads/ipblocklist.csv",
+    "provider": "abuse.ch",
+    "format": "csv",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "abuse.ch SSL IPBL",
+    "url": "https://sslbl.abuse.ch/blacklist/sslblacklist.csv",
+    "provider": "abuse.ch",
+    "format": "csv",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "URLhaus Malware URLs (CSV)",
+    "url": "https://urlhaus.abuse.ch/downloads/csv_recent/",
+    "provider": "abuse.ch",
+    "format": "csv",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "Malware Bazaar (CSV)",
+    "url": "https://bazaar.abuse.ch/export/txt/md5/recent/",
+    "provider": "abuse.ch",
+    "format": "csv",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "ThreatFox IOCs (CSV)",
+    "url": "https://threatfox.abuse.ch/export/csv/recent/",
+    "provider": "abuse.ch",
+    "format": "csv",
+    "category": "abuse.ch",
+    "region": "Europe (Switzerland)"
+  },
+  {
+    "name": "Emerging Threats compromised IPs",
+    "url": "https://rules.emergingthreats.net/blockrules/compromised-ips.txt",
+    "provider": "rules.emergingthreats.net",
+    "format": "csv",
+    "category": "IP blocklists",
+    "region": "US"
+  },
+  {
+    "name": "Tor exit nodes",
+    "url": "https://www.dan.me.uk/torlist/?exit",
+    "provider": "dan.me.uk",
+    "format": "csv",
+    "category": "Tor",
+    "region": "Europe (UK)"
+  },
+  {
+    "name": "Tor ALL nodes",
+    "url": "https://www.dan.me.uk/torlist/",
+    "provider": "dan.me.uk",
+    "format": "csv",
+    "category": "Tor",
+    "region": "Europe (UK)"
+  },
+  {
+    "name": "cybercrime-tracker.net - all",
+    "url": "https://cybercrime-tracker.net/all.php",
+    "provider": "cybercrime-tracker.net",
+    "format": "freetext",
+    "category": "DGA/C2",
+    "region": "Global"
+  },
+  {
+    "name": "cybercrime-tracker.net hashlist",
+    "url": "https://cybercrime-tracker.net/ccamlist.php",
+    "provider": "cybercrime-tracker.net",
+    "format": "freetext",
+    "category": "DGA/C2",
+    "region": "Global"
+  },
+  {
+    "name": "cybercrime-tracker.net gatelist",
+    "url": "https://cybercrime-tracker.net/ccamgate.php",
+    "provider": "cybercrime-tracker.net",
+    "format": "freetext",
+    "category": "DGA/C2",
+    "region": "Global"
+  },
+  {
+    "name": "Phishtank online valid phishing",
+    "url": "https://data.phishtank.com/data/online-valid.csv",
+    "provider": "Phishtank",
+    "format": "csv",
+    "category": "Phishing",
+    "region": "US"
+  },
+  {
+    "name": "OpenPhish URL list",
+    "url": "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt",
+    "provider": "openphish.com",
+    "format": "freetext",
+    "category": "Phishing",
+    "region": "US"
+  },
+  {
+    "name": "PhishScore",
+    "url": "https://phishstats.info/phish_score.csv",
+    "provider": "PhishStats",
+    "format": "csv",
+    "category": "Phishing",
+    "region": "Global"
+  },
+  {
+    "name": "Phishing.Database - New domains",
+    "url": "https://phish.co.za/latest/phishing-domains-NEW-today.txt",
+    "provider": "Phishing.Database",
+    "format": "csv",
+    "category": "Phishing",
+    "region": "Global"
+  },
+  {
+    "name": "Phishing.Database - New IPs",
+    "url": "https://phish.co.za/latest/phishing-IPs-NEW-today.txt",
+    "provider": "Phishing.Database",
+    "format": "csv",
+    "category": "Phishing",
+    "region": "Global"
+  },
+  {
+    "name": "Phishing.Database - New URLs",
+    "url": "https://phish.co.za/latest/phishing-links-NEW-today.txt",
+    "provider": "Phishing.Database",
+    "format": "csv",
+    "category": "Phishing",
+    "region": "Global"
+  },
+  {
+    "name": "Snort IP block list",
+    "url": "https://snort.org/downloads/ip-block-list",
+    "provider": "snort.org",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "US"
+  },
+  {
+    "name": "FireHOL Level 1",
+    "url": "https://raw.githubusercontent.com/ktsaou/blocklist-ipsets/master/firehol_level1.netset",
+    "provider": "iplists.firehol.org",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "Bambenek C2 IPs (high confidence)",
+    "url": "https://osint.bambenekconsulting.com/feeds/c2-ipmasterlist-high.txt",
+    "provider": "osint.bambenekconsulting.com",
+    "format": "csv",
+    "category": "DGA/C2",
+    "region": "US"
+  },
+  {
+    "name": "Bambenek C2 Domains (high confidence)",
+    "url": "https://osint.bambenekconsulting.com/feeds/c2-dommasterlist-high.txt",
+    "provider": "osint.bambenekconsulting.com",
+    "format": "csv",
+    "category": "DGA/C2",
+    "region": "US"
+  },
+  {
+    "name": "Bambenek DGA Feed (high confidence)",
+    "url": "https://osint.bambenekconsulting.com/feeds/dga-feed-high.csv",
+    "provider": "osint.bambenekconsulting.com",
+    "format": "csv",
+    "category": "DGA/C2",
+    "region": "US"
+  },
+  {
+    "name": "CINSscore Bad Guys",
+    "url": "https://cinsscore.com/list/ci-badguys.txt",
+    "provider": "cinsscore.com",
+    "format": "freetext",
+    "category": "Reputation",
+    "region": "US"
+  },
+  {
+    "name": "AlienVault Reputation",
+    "url": "https://reputation.alienvault.com/reputation.generic",
+    "provider": "alienvault.com",
+    "format": "csv",
+    "category": "Reputation",
+    "region": "US"
+  },
+  {
+    "name": "blocklist.de all",
+    "url": "https://lists.blocklist.de/lists/all.txt",
+    "provider": "blocklist.de",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Europe (Germany)"
+  },
+  {
+    "name": "Dataplane VNC RFB",
+    "url": "https://dataplane.org/vncrfb.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane SSH password auth",
+    "url": "https://dataplane.org/sshpwauth.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane SIP registration",
+    "url": "https://dataplane.org/sipregistration.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane SIP query",
+    "url": "https://dataplane.org/sipquery.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane SIP invitation",
+    "url": "https://dataplane.org/sipinvitation.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane DNS recursion desired",
+    "url": "https://dataplane.org/dnsrd.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane DNS recursion desired ANY",
+    "url": "https://dataplane.org/dnsrdany.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane DNS CH TXT version.bind",
+    "url": "https://dataplane.org/dnsversion.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane IP protocol 41",
+    "url": "https://dataplane.org/proto41.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane SMTP data",
+    "url": "https://dataplane.org/smtpdata.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane SMTP greet",
+    "url": "https://dataplane.org/smtpgreet.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "Dataplane TELNET login",
+    "url": "https://dataplane.org/telnetlogin.txt",
+    "provider": "dataplane.org",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "US"
+  },
+  {
+    "name": "VXvault URL List",
+    "url": "http://vxvault.net/URL_List.php",
+    "provider": "VXvault",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "GreenSnow Blocklist",
+    "url": "https://blocklist.greensnow.co/greensnow.txt",
+    "provider": "greensnow.co",
+    "format": "csv",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "CoinBlockerLists - all domains",
+    "url": "https://gitlab.com/ZeroDot1/CoinBlockerLists/raw/master/list.txt",
+    "provider": "ZeroDot1",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "CoinBlockerLists - optional domains",
+    "url": "https://gitlab.com/ZeroDot1/CoinBlockerLists/raw/master/list_optional.txt",
+    "provider": "ZeroDot1",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "CoinBlockerLists - browser mining",
+    "url": "https://gitlab.com/ZeroDot1/CoinBlockerLists/raw/master/list_browser.txt",
+    "provider": "ZeroDot1",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "CyberCure IP Feed",
+    "url": "https://api.cybercure.ai/feed/get_ips?type=csv",
+    "provider": "cybercure.ai",
+    "format": "csv",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "CyberCure Blocked URL Feed",
+    "url": "https://api.cybercure.ai/feed/get_url?type=csv",
+    "provider": "cybercure.ai",
+    "format": "csv",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "CyberCure Hash Feed",
+    "url": "https://api.cybercure.ai/feed/get_hash?type=csv",
+    "provider": "cybercure.ai",
+    "format": "csv",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "ipspamlist",
+    "url": "http://www.ipspamlist.com/public_feeds.csv",
+    "provider": "ipspamlist",
+    "format": "csv",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "MalSilo URLs",
+    "url": "https://malsilo.gitlab.io/feeds/dumps/url_list.txt",
+    "provider": "MalSilo",
+    "format": "csv",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "MalSilo IPv4",
+    "url": "https://malsilo.gitlab.io/feeds/dumps/ip_list.txt",
+    "provider": "MalSilo",
+    "format": "csv",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "MalSilo Domains",
+    "url": "https://malsilo.gitlab.io/feeds/dumps/domain_list.txt",
+    "provider": "MalSilo",
+    "format": "csv",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "malshare.com current all",
+    "url": "https://malshare.com/daily/malshare.current.all.txt",
+    "provider": "malshare.com",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "Global"
+  },
+  {
+    "name": "Benkow Panels Tracker",
+    "url": "https://benkow.cc/export.php",
+    "provider": "Benkow.cc",
+    "format": "csv",
+    "category": "DGA/C2",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 1",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/1.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 2",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/2.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 3",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/3.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 4",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/4.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 5",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/5.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 6",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/6.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 7",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/7.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "IPsum Level 8",
+    "url": "https://raw.githubusercontent.com/stamparm/ipsum/master/levels/8.txt",
+    "provider": "IPsum",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "Global"
+  },
+  {
+    "name": "eCrimeLabs Metasploit CVE",
+    "url": "https://feeds.ecrimelabs.net/data/metasploit-cve",
+    "provider": "eCrimeLabs",
+    "format": "csv",
+    "category": "Misc",
+    "region": "Europe (Denmark)"
+  },
+  {
+    "name": "DiamondFox Panels",
+    "url": "https://raw.githubusercontent.com/pan-unit42/iocs/master/diamondfox/diamondfox_panels.txt",
+    "provider": "pan-unit42",
+    "format": "freetext",
+    "category": "DGA/C2",
+    "region": "US"
+  },
+  {
+    "name": "POP3 Gropers",
+    "url": "https://home.nuug.no/~peter/pop3gropers.txt",
+    "provider": "home.nuug.no",
+    "format": "csv",
+    "category": "Scanning/recon",
+    "region": "Europe (Norway)"
+  },
+  {
+    "name": "APNIC Honeynet URLs",
+    "url": "https://feeds.honeynet.asia/url/latest-url-unique.csv",
+    "provider": "APNIC Honeynet",
+    "format": "freetext",
+    "category": "Honeypot",
+    "region": "Asia-Pacific"
+  },
+  {
+    "name": "APNIC Honeynet SSH Bruteforce",
+    "url": "https://feeds.honeynet.asia/bruteforce/latest-sshbruteforce-unique.csv",
+    "provider": "APNIC Honeynet",
+    "format": "csv",
+    "category": "Honeypot",
+    "region": "Asia-Pacific"
+  },
+  {
+    "name": "APNIC Honeynet Telnet Bruteforce",
+    "url": "https://feeds.honeynet.asia/bruteforce/latest-telnetbruteforce-unique.csv",
+    "provider": "APNIC Honeynet",
+    "format": "csv",
+    "category": "Honeypot",
+    "region": "Asia-Pacific"
+  },
+  {
+    "name": "James Brine Bruteforce IPs",
+    "url": "https://jamesbrine.com.au/csv",
+    "provider": "jamesbrine.com.au",
+    "format": "csv",
+    "category": "IP blocklists",
+    "region": "Asia-Pacific (Australia)"
+  },
+  {
+    "name": "CERT-PL Malicious Domains",
+    "url": "https://hole.cert.pl/domains/domains.txt",
+    "provider": "CERT-PL",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "Europe (Poland)"
+  },
+  {
+    "name": "Banco do Brasil Malicious Hashes",
+    "url": "https://cti.bb.com.br:8443/hash-list.csv",
+    "provider": "Banco do Brasil",
+    "format": "csv",
+    "category": "Misc",
+    "region": "South America (Brazil)"
+  },
+  {
+    "name": "Shreshta NRD - 1 week",
+    "url": "https://shreshtait.com/newly-registered-domains/nrd-1w",
+    "provider": "shreshtait.com",
+    "format": "freetext",
+    "category": "NRD",
+    "region": "Global"
+  },
+  {
+    "name": "Shreshta NRD - 1 month",
+    "url": "https://shreshtait.com/newly-registered-domains/nrd-1m",
+    "provider": "shreshtait.com",
+    "format": "freetext",
+    "category": "NRD",
+    "region": "Global"
+  },
+  {
+    "name": "Threatview.io OSINT Tweets",
+    "url": "https://threatview.io/Downloads/Experimental-IOC-Tweets.txt",
+    "provider": "threatview.io",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "US"
+  },
+  {
+    "name": "Threatview.io C2 Hunt Feed",
+    "url": "https://threatview.io/Downloads/High-Confidence-CobaltStrike-C2%20-Feeds.txt",
+    "provider": "threatview.io",
+    "format": "csv",
+    "category": "DGA/C2",
+    "region": "US"
+  },
+  {
+    "name": "Threatview.io IP Blocklist",
+    "url": "https://threatview.io/Downloads/IP-High-Confidence-Feed.txt",
+    "provider": "threatview.io",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "US"
+  },
+  {
+    "name": "Threatview.io Domain Blocklist",
+    "url": "https://threatview.io/Downloads/DOMAIN-High-Confidence-Feed.txt",
+    "provider": "threatview.io",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "US"
+  },
+  {
+    "name": "Threatview.io MD5 Hash Blocklist",
+    "url": "https://threatview.io/Downloads/MD5-HASH-ALL.txt",
+    "provider": "threatview.io",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "US"
+  },
+  {
+    "name": "Threatview.io URL Blocklist",
+    "url": "https://threatview.io/Downloads/URL-High-Confidence-Feed.txt",
+    "provider": "threatview.io",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "US"
+  },
+  {
+    "name": "Threatview.io Bitcoin Address Intel",
+    "url": "https://threatview.io/Downloads/MALICIOUS-BITCOIN_FEED.txt",
+    "provider": "threatview.io",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "US"
+  },
+  {
+    "name": "Threatview.io SHA Hash Blocklist",
+    "url": "https://threatview.io/Downloads/SHA-HASH-FEED.txt",
+    "provider": "threatview.io",
+    "format": "freetext",
+    "category": "Misc",
+    "region": "US"
+  },
+  {
+    "name": "SERPRO IP Blocklist",
+    "url": "https://s3.i02.estaleiro.serpro.gov.br/blocklist/blocklist.txt",
+    "provider": "SERPRO",
+    "format": "freetext",
+    "category": "IP blocklists",
+    "region": "South America (Brazil)"
+  }
+]

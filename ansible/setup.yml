@@ -1,0 +1,224 @@
+---
+# Ansible playbook for setting up the watchpost threat intel database.
+#
+# Usage:
+#   just setup              # run with default settings
+#   just setup --check      # dry run
+#
+# What it installs (all user-local, no root needed for most tasks):
+#   - just (command runner) via cargo/prebuilt binary
+#   - micromamba + Python 3.12 environment with all pip dependencies
+#   - MongoDB 8.0 server (mongod) as user-local binary
+#   - MongoDB shell (mongosh) as user-local binary
+#   - MongoDB Database Tools (mongodump, mongorestore, etc.)
+#   - Creates data/log directories for MongoDB
+
+- name: Setup watchpost threat intel database
+  hosts: local
+  gather_facts: true
+
+  vars:
+    # MongoDB versions — bump these to upgrade
+    mongodb_version: "8.0.4"
+    mongosh_version: "2.3.8"
+    mongo_tools_version: "100.12.0"
+
+    # Paths
+    home_dir: "{{ ansible_env.HOME }}"
+    bin_dir: "{{ home_dir }}/bin"
+    project_dir: "{{ playbook_dir | dirname }}"
+    mongo_data_dir: "{{ project_dir }}/mongo-data"
+    mongo_log_dir: "{{ project_dir }}/mongo-log"
+    micromamba_dir: "{{ home_dir }}/micromamba-base"
+
+    # Platform detection
+    arch: "{{ 'x86_64' if ansible_architecture == 'x86_64' else 'aarch64' }}"
+
+    # Download URLs (Debian 12 / x86_64)
+    mongodb_url: >-
+      https://fastdl.mongodb.org/linux/mongodb-linux-{{ arch }}-debian12-{{ mongodb_version }}.tgz
+    mongosh_arch: "{{ 'x64' if ansible_architecture == 'x86_64' else 'arm64' }}"
+    mongosh_url: >-
+      https://downloads.mongodb.com/compass/mongosh-{{ mongosh_version }}-linux-{{ mongosh_arch }}.tgz
+    mongo_tools_url: >-
+      https://fastdl.mongodb.org/tools/db/mongodb-database-tools-debian12-{{ arch }}-{{ mongo_tools_version }}.tgz
+    micromamba_url: >-
+      https://micro.mamba.pm/api/micromamba/linux-64/latest
+
+    # Python packages needed by the project
+    pip_packages:
+      - pymongo
+      - requests
+      - feedparser
+      - trafilatura
+      - bson
+      - PyYAML
+
+  tasks:
+    # ── Directory setup ──────────────────────────────────────────────
+    - name: Create directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ bin_dir }}"
+        - "{{ mongo_data_dir }}"
+        - "{{ mongo_log_dir }}"
+
+    # ── just (command runner) ────────────────────────────────────────
+    - name: Check if just is installed
+      command: just --version
+      register: just_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install just via install script
+      shell: curl -sSf https://just.systems/install.sh | bash -s -- --to {{ bin_dir }}
+      args:
+        creates: "{{ bin_dir }}/just"
+      when: just_check.rc != 0
+
+    # ── micromamba + Python ──────────────────────────────────────────
+    - name: Check if micromamba is installed
+      stat:
+        path: "{{ home_dir }}/bin/micromamba"
+      register: micromamba_stat
+
+    - name: Download and install micromamba
+      when: not micromamba_stat.stat.exists
+      shell: |
+        curl -sSLf {{ micromamba_url }} | tar -xvj -C {{ bin_dir }} --strip-components=1 bin/micromamba
+      args:
+        creates: "{{ bin_dir }}/micromamba"
+
+    - name: Create micromamba-base environment with Python 3.12
+      shell: |
+        eval "$({{ bin_dir }}/micromamba shell hook -s bash)"
+        {{ bin_dir }}/micromamba create -y -p {{ micromamba_dir }} python=3.12 -c conda-forge
+      args:
+        creates: "{{ micromamba_dir }}/bin/python3"
+
+    - name: Install Python pip packages
+      pip:
+        name: "{{ pip_packages }}"
+        executable: "{{ micromamba_dir }}/bin/pip"
+        state: present
+
+    # ── MongoDB server ───────────────────────────────────────────────
+    - name: Check current mongod version
+      command: "{{ bin_dir }}/mongod --version"
+      register: mongod_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install MongoDB server {{ mongodb_version }}
+      when: mongod_check.rc != 0 or mongodb_version not in mongod_check.stdout
+      block:
+        - name: Download MongoDB server tarball
+          get_url:
+            url: "{{ mongodb_url }}"
+            dest: "/tmp/mongodb-server.tgz"
+            mode: "0644"
+
+        - name: Extract mongod and mongos to ~/bin
+          shell: |
+            tar -xzf /tmp/mongodb-server.tgz -C /tmp && \
+            cp /tmp/mongodb-linux-*/bin/mongod /tmp/mongodb-linux-*/bin/mongos {{ bin_dir }}/ && \
+            rm -rf /tmp/mongodb-linux-*
+          args:
+            executable: /bin/bash
+
+        - name: Clean up server tarball
+          file:
+            path: /tmp/mongodb-server.tgz
+            state: absent
+
+    # ── MongoDB shell ────────────────────────────────────────────────
+    - name: Check current mongosh version
+      command: "{{ bin_dir }}/mongosh --version"
+      register: mongosh_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install MongoDB shell {{ mongosh_version }}
+      when: mongosh_check.rc != 0 or mongosh_version not in mongosh_check.stdout
+      block:
+        - name: Download mongosh tarball
+          get_url:
+            url: "{{ mongosh_url }}"
+            dest: "/tmp/mongosh.tgz"
+            mode: "0644"
+
+        - name: Extract mongosh to ~/bin
+          shell: |
+            tar -xzf /tmp/mongosh.tgz -C /tmp && \
+            cp /tmp/mongosh-*/bin/mongosh {{ bin_dir }}/ && \
+            rm -rf /tmp/mongosh-*
+          args:
+            executable: /bin/bash
+
+        - name: Clean up mongosh tarball
+          file:
+            path: /tmp/mongosh.tgz
+            state: absent
+
+    # ── MongoDB Database Tools ───────────────────────────────────────
+    - name: Check if mongodump is installed
+      command: "{{ bin_dir }}/mongodump --version"
+      register: mongotools_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install MongoDB Database Tools {{ mongo_tools_version }}
+      when: mongotools_check.rc != 0 or mongo_tools_version not in mongotools_check.stdout
+      block:
+        - name: Download MongoDB Database Tools tarball
+          get_url:
+            url: "{{ mongo_tools_url }}"
+            dest: "/tmp/mongo-tools.tgz"
+            mode: "0644"
+
+        - name: Extract database tools to ~/bin
+          shell: |
+            tar -xzf /tmp/mongo-tools.tgz -C /tmp && \
+            cp /tmp/mongodb-database-tools-*/bin/* {{ bin_dir }}/ && \
+            rm -rf /tmp/mongodb-database-tools-*
+          args:
+            executable: /bin/bash
+
+        - name: Clean up tools tarball
+          file:
+            path: /tmp/mongo-tools.tgz
+            state: absent
+
+    # ── Verify installation ──────────────────────────────────────────
+    - name: Verify all binaries
+      command: "{{ item.cmd }}"
+      register: verify
+      changed_when: false
+      loop:
+        - { name: "mongod", cmd: "{{ bin_dir }}/mongod --version" }
+        - { name: "mongosh", cmd: "{{ bin_dir }}/mongosh --version" }
+        - { name: "mongodump", cmd: "{{ bin_dir }}/mongodump --version" }
+        - { name: "python3", cmd: "{{ micromamba_dir }}/bin/python3 --version" }
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Print summary
+      debug:
+        msg: |
+          Setup complete!
+
+          Binaries:
+            mongod:    {{ bin_dir }}/mongod
+            mongosh:   {{ bin_dir }}/mongosh
+            mongodump: {{ bin_dir }}/mongodump
+            python3:   {{ micromamba_dir }}/bin/python3
+
+          Next steps:
+            cd {{ project_dir }}
+            just db start
+            just misp sync
+            just actors sync
+            just reports sync
