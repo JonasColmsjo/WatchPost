@@ -485,15 +485,16 @@ def main():
     parser = argparse.ArgumentParser(
         description="Fetch threat intel reports from vendor RSS feeds and extract structured data via LLM"
     )
-    parser.add_argument("--mongo-uri", default="mongodb://127.0.0.1:27017",
-                        help="MongoDB connection URI (default: mongodb://127.0.0.1:27017)")
-    parser.add_argument("--db", default="misp", help="MongoDB database name (default: misp)")
-    parser.add_argument("--ollama-url", default="http://localhost:11434",
-                        help="Ollama API base URL (default: http://localhost:11434)")
-    parser.add_argument("--ollama-via-ssh", default=None, metavar="HOST",
+    from config import MONGO_URI, MONGO_DB, OLLAMA_URL, OLLAMA_MODEL, OLLAMA_VIA_SSH
+    parser.add_argument("--mongo-uri", default=MONGO_URI,
+                        help="MongoDB connection URI")
+    parser.add_argument("--db", default=MONGO_DB, help="MongoDB database name")
+    parser.add_argument("--ollama-url", default=OLLAMA_URL,
+                        help="Ollama API base URL")
+    parser.add_argument("--ollama-via-ssh", default=OLLAMA_VIA_SSH, metavar="HOST",
                         help="SSH host to reach Ollama (e.g. 'loq' if Ollama binds to localhost)")
-    parser.add_argument("--model", default="qwen3:8b",
-                        help="Ollama model for extraction (default: qwen3:8b)")
+    parser.add_argument("--model", default=OLLAMA_MODEL,
+                        help="Ollama model for extraction")
     parser.add_argument("--feeds", nargs="*", default=None,
                         help="Feed names to process (default: all 12)")
     parser.add_argument("--dry-run", action="store_true",

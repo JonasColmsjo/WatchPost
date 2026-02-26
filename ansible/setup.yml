@@ -1,5 +1,5 @@
 ---
-# Ansible playbook for setting up the watchpost threat intel database.
+# Ansible playbook for setting up the gizur-misp threat intel database.
 #
 # Usage:
 #   just setup              # run with default settings
@@ -13,7 +13,7 @@
 #   - MongoDB Database Tools (mongodump, mongorestore, etc.)
 #   - Creates data/log directories for MongoDB
 
-- name: Setup watchpost threat intel database
+- name: Setup gizur-misp threat intel database
   hosts: local
   gather_facts: true
 

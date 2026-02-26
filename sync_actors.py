@@ -585,10 +585,11 @@ def main():
     parser = argparse.ArgumentParser(
         description="Download and merge threat actor catalogs from 5 open sources into MongoDB"
     )
-    parser.add_argument("--mongo-uri", default="mongodb://127.0.0.1:27017",
-                        help="MongoDB connection URI (default: mongodb://127.0.0.1:27017)")
-    parser.add_argument("--db", default="misp",
-                        help="MongoDB database name (default: misp)")
+    from config import MONGO_URI, MONGO_DB
+    parser.add_argument("--mongo-uri", default=MONGO_URI,
+                        help="MongoDB connection URI")
+    parser.add_argument("--db", default=MONGO_DB,
+                        help="MongoDB database name")
     parser.add_argument("--dry-run", action="store_true",
                         help="Download and merge but don't write to MongoDB")
     parser.add_argument("--sources", nargs="*", default=None,

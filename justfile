@@ -1,116 +1,173 @@
+set dotenv-load
+
 default:
     @just --list
 
-python := env("HOME") + "/micromamba-base/bin/python3"
-mongod := env("HOME") + "/bin/mongod"
-mongosh := env("HOME") + "/bin/mongosh"
-mongodump := env("HOME") + "/bin/mongodump"
+python := env_var_or_default("PYTHON_PATH", env("HOME") + "/micromamba-base/bin/python3")
+mongod := env_var_or_default("MONGOD_PATH", env("HOME") + "/bin/mongod")
+mongosh := env_var_or_default("MONGOSH_PATH", env("HOME") + "/bin/mongosh")
+mongodump := env_var_or_default("MONGODUMP_PATH", env("HOME") + "/bin/mongodump")
+mongo_port := env_var_or_default("MONGO_PORT", "27017")
+mongo_db := env_var_or_default("MONGO_DB", "misp")
 dbpath := justfile_directory() + "/mongo-data"
 logpath := justfile_directory() + "/mongo-log/mongod.log"
 exportdir := justfile_directory() + "/exports"
-ollama_ssh := env("OLLAMA_SSH_HOST", "")
 
-# Sync everything: misp, reports, actors, darkweb (starts DB if needed)
+# Sync data sources: just sync <all|misp|reports|actors|darkweb> [--dry-run] [options]
 sync *args:
     #!/usr/bin/env bash
     set -euo pipefail
-    args="{{args}}"
+    all_args=({{args}})
+    action="${all_args[0]:-all}"
+    args="${all_args[*]:1}"
 
     # Start DB if not running
     if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
         echo "=== Starting MongoDB ==="
         mkdir -p "{{dbpath}}" "$(dirname "{{logpath}}")"
-        {{mongod}} --dbpath "{{dbpath}}" --logpath "{{logpath}}" --bind_ip 127.0.0.1 --port 27017 --fork
+        {{mongod}} --dbpath "{{dbpath}}" --logpath "{{logpath}}" --bind_ip 127.0.0.1 --port {{mongo_port}} --fork
         echo ""
     fi
 
-    skip_reports=false
-    if [[ "$args" == *"--skip-reports"* ]]; then
-        skip_reports=true
-    fi
-
-    echo "=== Syncing MISP feeds ==="
-    {{python}} sync_feeds.py
-    echo ""
-
-    if [ "$skip_reports" = false ]; then
-        echo "=== Syncing threat reports ==="
-        if [ -n "{{ollama_ssh}}" ]; then
-            {{python}} fetch_threat_reports.py --ollama-via-ssh "{{ollama_ssh}}" || echo "Warning: report sync failed (is Ollama reachable?)"
-        else
-            {{python}} fetch_threat_reports.py || echo "Warning: report sync failed (is Ollama running?)"
-        fi
-        echo ""
-    else
-        echo "=== Skipping threat reports (--skip-reports) ==="
-        echo ""
-    fi
-
-    echo "=== Syncing threat actors ==="
-    {{python}} sync_actors.py
-    echo ""
-
-    echo "=== Syncing dark web intel ==="
-    {{python}} sync_darkweb.py sync
-    echo ""
-
-    echo "=== Done ==="
-    {{python}} status_dashboard.py
+    case "$action" in
+        all)
+            echo "=== Syncing MISP feeds ==="
+            {{python}} sync_feeds.py $args
+            echo ""
+            echo "=== Syncing threat reports ==="
+            {{python}} fetch_threat_reports.py $args || echo "Warning: report sync failed"
+            echo ""
+            echo "=== Syncing threat actors ==="
+            {{python}} sync_actors.py $args
+            echo ""
+            echo "=== Syncing dark web intel ==="
+            {{python}} sync_darkweb.py sync $args
+            echo ""
+            echo "=== Done ==="
+            {{python}} status_dashboard.py
+            ;;
+        misp)
+            {{python}} sync_feeds.py $args
+            ;;
+        reports)
+            {{python}} fetch_threat_reports.py $args
+            ;;
+        actors)
+            {{python}} sync_actors.py $args
+            ;;
+        darkweb)
+            {{python}} sync_darkweb.py sync $args
+            ;;
+        *)
+            echo "Usage: just sync <all|misp|reports|actors|darkweb> [options]"
+            echo ""
+            echo "  all                          - Sync everything (default)"
+            echo "  misp [--since DATE]          - Sync MISP feeds"
+            echo "  reports [--feeds f1 f2 ...]  - Fetch vendor blog RSS, extract via LLM"
+            echo "  actors [--sources s1 s2 ...] - Download & merge threat actor catalogs"
+            echo "  darkweb                      - Clone deepdarkCTI, parse all"
+            echo ""
+            echo "Add --dry-run to any subcommand for a preview."
+            ;;
+    esac
 
 # Install all prerequisites (MongoDB, Python, tools)
 setup *args:
     cd ansible && ansible-playbook -i inventory.ini setup.yml {{args}}
 
-# Dashboard: running processes, sync progress, database stats
-status:
+# Status: just status [misp|reports|actors|darkweb|cves]
+status *args:
     #!/usr/bin/env bash
     set -euo pipefail
+    all_args=({{args}})
+    source="${all_args[0]:-}"
 
-    echo "=== Processes ==="
-    echo ""
+    require_mongo() {
+        if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
+            echo "Error: MongoDB is not running. Start it with: just db start" >&2
+            exit 1
+        fi
+    }
 
-    # Check mongod
-    if pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
-        pid=$(pgrep -f "mongod.*{{dbpath}}")
-        echo "  mongod           ✓ running (pid $pid)"
-    else
-        echo "  mongod           ✗ stopped"
-        echo ""
-        echo "Start MongoDB with: just db start"
-        exit 0
-    fi
+    case "$source" in
+        "")
+            echo "=== Processes ==="
+            echo ""
 
-    # Check sync processes
-    found_sync=false
-    for script in sync_feeds.py fetch_threat_reports.py sync_actors.py sync_darkweb.py; do
-        pids=$(pgrep -f "python3.*$script" 2>/dev/null || true)
-        for pid in $pids; do
-            # Skip if /proc entry doesn't exist (race condition)
-            [ -f "/proc/$pid/cmdline" ] || continue
-            found_sync=true
-            label=$(echo "$script" | sed 's/.py$//' | sed 's/_/ /g')
-            elapsed=$(ps -o etime= -p "$pid" 2>/dev/null | xargs)
-            # Extract args after the script name
-            cmdline=$(tr '\0' ' ' < /proc/$pid/cmdline 2>/dev/null)
-            args=$(echo "$cmdline" | sed "s|.*$script||")
-            echo "  $label  ✓ running (pid $pid, elapsed $elapsed)"
-            if [ -n "$(echo "$args" | xargs)" ]; then
-                echo "    cmd: python3 $script$args"
+            # Check mongod
+            if pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
+                pid=$(pgrep -f "mongod.*{{dbpath}}")
+                echo "  mongod           ✓ running (pid $pid)"
+            else
+                echo "  mongod           ✗ stopped"
+                echo ""
+                echo "Start MongoDB with: just db start"
+                exit 0
             fi
-            # Show progress from progress file if available
-            if [ "$script" = "fetch_threat_reports.py" ] && [ -f ".reports_sync_progress.json" ]; then
-                {{python}} -c 'import json;p=json.load(open(".reports_sync_progress.json"));fd=p["feeds_done"];ft=p["feeds_total"];pd=p["posts_done"];pt=p["posts_total"];cur=p.get("current_feed","?");print("    progress: %d/%d feeds done, %d/%d posts done"%(fd,ft,pd,pt));print("    current:  %s (%d feeds, %d posts remaining)"%(cur,ft-fd,pt-pd))' 2>/dev/null || true
+
+            # Check sync processes
+            found_sync=false
+            for script in sync_feeds.py fetch_threat_reports.py sync_actors.py sync_darkweb.py; do
+                pids=$(pgrep -f "python3.*$script" 2>/dev/null || true)
+                for pid in $pids; do
+                    # Skip if /proc entry doesn't exist (race condition)
+                    [ -f "/proc/$pid/cmdline" ] || continue
+                    found_sync=true
+                    label=$(echo "$script" | sed 's/.py$//' | sed 's/_/ /g')
+                    elapsed=$(ps -o etime= -p "$pid" 2>/dev/null | xargs)
+                    # Extract args after the script name
+                    cmdline=$(tr '\0' ' ' < /proc/$pid/cmdline 2>/dev/null)
+                    args=$(echo "$cmdline" | sed "s|.*$script||")
+                    echo "  $label  ✓ running (pid $pid, elapsed $elapsed)"
+                    if [ -n "$(echo "$args" | xargs)" ]; then
+                        echo "    cmd: python3 $script$args"
+                    fi
+                    # Show progress from progress file if available
+                    if [ "$script" = "fetch_threat_reports.py" ] && [ -f ".reports_sync_progress.json" ]; then
+                        {{python}} -c 'import json;p=json.load(open(".reports_sync_progress.json"));fd=p["feeds_done"];ft=p["feeds_total"];pd=p["posts_done"];pt=p["posts_total"];cur=p.get("current_feed","?");print("    progress: %d/%d feeds done, %d/%d posts done"%(fd,ft,pd,pt));print("    current:  %s (%d feeds, %d posts remaining)"%(cur,ft-fd,pt-pd))' 2>/dev/null || true
+                    fi
+                done
+            done
+            if [ "$found_sync" = false ]; then
+                echo "  sync processes   (none running)"
             fi
-        done
-    done
-    if [ "$found_sync" = false ]; then
-        echo "  sync processes   (none running)"
-    fi
 
-    echo ""
+            echo ""
 
-    # Database stats via Python
-    {{python}} status_dashboard.py
+            # Database stats via Python
+            {{python}} status_dashboard.py
+            ;;
+        misp)
+            require_mongo
+            {{python}} misp_status.py
+            ;;
+        reports)
+            require_mongo
+            {{python}} reports_cli.py status
+            ;;
+        actors)
+            require_mongo
+            {{python}} actors_cli.py status
+            ;;
+        darkweb)
+            require_mongo
+            {{python}} sync_darkweb.py status
+            ;;
+        cves)
+            require_mongo
+            {{python}} cves_cli.py status
+            ;;
+        *)
+            echo "Usage: just status [misp|reports|actors|darkweb|cves]"
+            echo ""
+            echo "  (no arg)  - Full dashboard: processes, DB stats, sync progress"
+            echo "  misp      - Per-feed stats: events, date range, last sync"
+            echo "  reports   - Report collection stats + top actors"
+            echo "  actors    - Actor catalog stats"
+            echo "  darkweb   - Dark web entity stats"
+            echo "  cves      - CVE stats: total, top vendors, types"
+            ;;
+    esac
 
 # MongoDB: start, stop, shell, export, restore, save-export s3://bucket [--rotate N]
 db *args:
@@ -131,7 +188,7 @@ db *args:
             if pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
                 echo "mongod already running"
             else
-                {{mongod}} --dbpath "{{dbpath}}" --logpath "{{logpath}}" --bind_ip 127.0.0.1 --port 27017 --fork
+                {{mongod}} --dbpath "{{dbpath}}" --logpath "{{logpath}}" --bind_ip 127.0.0.1 --port {{mongo_port}} --fork
             fi
             ;;
         stop)
@@ -152,10 +209,10 @@ db *args:
         export)
             require_mongo
             timestamp=$(date +%Y%m%d-%H%M%S)
-            outdir="{{exportdir}}/misp-${timestamp}"
+            outdir="{{exportdir}}/{{mongo_db}}-${timestamp}"
             mkdir -p "$outdir"
-            echo "Exporting misp database to ${outdir}..."
-            {{mongodump}} --db misp --gzip --out "$outdir"
+            echo "Exporting {{mongo_db}} database to ${outdir}..."
+            {{mongodump}} --db {{mongo_db}} --gzip --out "$outdir"
             size=$(du -sh "$outdir" | cut -f1)
             echo ""
             echo "Export complete: ${outdir} (${size})"
@@ -166,14 +223,14 @@ db *args:
                 echo "Usage: just db restore <export-dir>"
                 echo ""
                 echo "Available exports:"
-                ls -1d {{exportdir}}/misp-* 2>/dev/null | while read d; do
+                ls -1d {{exportdir}}/{{mongo_db}}-* 2>/dev/null | while read d; do
                     size=$(du -sh "$d" | cut -f1)
                     echo "  $d  ($size)"
                 done
                 exit 1
             fi
             require_mongo
-            echo "Restoring misp database from ${args}..."
+            echo "Restoring {{mongo_db}} database from ${args}..."
             "$(dirname "{{mongodump}}")/mongorestore" --gzip --drop "$args"
             echo "Restore complete."
             ;;
@@ -201,22 +258,22 @@ db *args:
             require_mongo
             # Export
             timestamp=$(date +%Y%m%d-%H%M%S)
-            outdir="{{exportdir}}/misp-${timestamp}"
+            outdir="{{exportdir}}/{{mongo_db}}-${timestamp}"
             mkdir -p "$outdir"
-            echo "Exporting misp database to ${outdir}..."
-            {{mongodump}} --db misp --gzip --out "$outdir"
+            echo "Exporting {{mongo_db}} database to ${outdir}..."
+            {{mongodump}} --db {{mongo_db}} --gzip --out "$outdir"
             # Tar (no extra compression — BSON files already gzipped)
-            tarfile="misp-${timestamp}.tar"
+            tarfile="{{mongo_db}}-${timestamp}.tar"
             echo ""
             echo "Creating ${tarfile}..."
-            tar -cf "{{exportdir}}/${tarfile}" -C "{{exportdir}}" "misp-${timestamp}"
+            tar -cf "{{exportdir}}/${tarfile}" -C "{{exportdir}}" "{{mongo_db}}-${timestamp}"
             size=$(du -sh "{{exportdir}}/${tarfile}" | cut -f1)
             echo "Uploading ${tarfile} (${size}) to ${s3_uri}/..."
             aws s3 cp "{{exportdir}}/${tarfile}" "${s3_uri}/${tarfile}"
             rm "{{exportdir}}/${tarfile}"
             echo ""
             # Rotate — keep only the newest $rotate backups
-            backups=$(aws s3 ls "${s3_uri}/" | grep -oP 'misp-\d{8}-\d{6}\.tar' | sort)
+            backups=$(aws s3 ls "${s3_uri}/" | grep -oP '{{mongo_db}}-\d{8}-\d{6}\.tar' | sort)
             count=$(echo "$backups" | grep -c . || true)
             if [ "$count" -gt "$rotate" ]; then
                 delete_count=$((count - rotate))
@@ -243,84 +300,27 @@ db *args:
             ;;
     esac
 
-# MISP feeds: probe, sync, status, recent [7d|2w|1m|1y]
-misp *args:
+# Search: just search <misp|reports|actors|darkweb|cves> <query> [--text]
+search *args:
     #!/usr/bin/env bash
     set -euo pipefail
     all_args=({{args}})
-    action="${all_args[0]:-}"
-    args="${all_args[*]:1}"
-    require_mongo() {
-        if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
-            echo "Error: MongoDB is not running. Start it with: just db start" >&2
-            exit 1
-        fi
-    }
-    case "$action" in
-        probe)
-            {{python}} probe_feeds.py $args
-            ;;
-        sync)
-            require_mongo
-            {{python}} sync_feeds.py $args
-            ;;
-        status)
-            require_mongo
-            {{python}} misp_status.py
-            ;;
-        recent)
-            require_mongo
-            {{python}} misp_recent.py ${args:-7d}
-            ;;
-        query)
-            require_mongo
-            {{python}} misp_show.py $args
-            ;;
-        *)
-            echo "Usage: just misp <probe|sync|status|recent|query>"
-            echo ""
-            echo "  probe              - Probe all 88 feeds, write report.md"
-            echo "  probe --timeout 15 - Probe with custom timeout"
-            echo "  sync               - Sync MISP events to MongoDB (default: since 2023-01-01)"
-            echo "  sync --dry-run     - Show what would be downloaded"
-            echo "  sync --since 2024-01-01  - Sync from specific date"
-            echo "  status             - Show MISP database stats"
-            echo "  recent 7d          - Events published in the last 7 days"
-            echo "  recent 2w          - Events published in the last 2 weeks"
-            echo "  recent 1m          - Events published in the last month"
-            echo "  query 3            - Show event #3 from recent listing"
-            echo "  query APT28        - Search events by keyword"
-            echo "  query \"KRVTZ 2026-02-05\" - Search by keyword + date"
-            ;;
-    esac
+    source="${all_args[0]:-}"
+    rest="${all_args[*]:1}"
 
-# Threat reports: sync, status, search, list
-reports *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    all_args=({{args}})
-    action="${all_args[0]:-}"
-    args="${all_args[*]:1}"
     require_mongo() {
         if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
             echo "Error: MongoDB is not running. Start it with: just db start" >&2
             exit 1
         fi
     }
-    case "$action" in
-        sync)
+
+    case "$source" in
+        misp)
             require_mongo
-            if [ -n "{{ollama_ssh}}" ]; then
-                {{python}} fetch_threat_reports.py --ollama-via-ssh "{{ollama_ssh}}" $args
-            else
-                {{python}} fetch_threat_reports.py $args
-            fi
+            {{python}} misp_show.py $rest
             ;;
-        status)
-            require_mongo
-            {{python}} reports_cli.py status
-            ;;
-        search)
+        reports)
             require_mongo
             text_flag=""
             query=""
@@ -334,158 +334,236 @@ reports *args:
             query="$(echo "$query" | xargs)"
             {{python}} reports_cli.py search "$query" $text_flag
             ;;
-        list)
+        actors)
+            require_mongo
+            {{python}} actors_cli.py search "$rest"
+            ;;
+        darkweb)
+            require_mongo
+            {{python}} sync_darkweb.py search "$rest"
+            ;;
+        cves)
+            require_mongo
+            {{python}} cves_cli.py search "$rest"
+            ;;
+        *)
+            echo "Usage: just search <misp|reports|actors|darkweb|cves> <query> [options]"
+            echo ""
+            echo "  misp \"APT28\"                - Search MISP events by keyword"
+            echo "  reports \"APT28\"              - Search reports by actor, TTP, malware, CVE"
+            echo "  reports \"Stockholm\" --text   - Full-text search (includes article body)"
+            echo "  actors \"APT28\"               - Search actors by name, alias, country, MITRE ID"
+            echo "  darkweb \"LockBit\"            - Search dark web by name, URL, attack type"
+            echo "  cves \"Fortinet\"              - Search CVEs by ID, vendor, type"
+            ;;
+    esac
+
+# Show: just show <misp|reports|actors|darkweb|cves> <subcommand|item> [options]
+show *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    all_args=({{args}})
+    source="${all_args[0]:-}"
+    subcmd="${all_args[1]:-}"
+    rest="${all_args[*]:2}"
+
+    require_mongo() {
+        if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
+            echo "Error: MongoDB is not running. Start it with: just db start" >&2
+            exit 1
+        fi
+    }
+
+    case "$source" in
+        misp)
+            case "$subcmd" in
+                recent)
+                    require_mongo
+                    {{python}} misp_recent.py ${rest:-7d}
+                    ;;
+                probe)
+                    {{python}} probe_feeds.py $rest
+                    ;;
+                "")
+                    echo "Usage: just show misp <N|recent|probe>"
+                    echo ""
+                    echo "  3                  - Show event #3 from recent listing"
+                    echo "  recent 7d          - Events published in the last 7 days"
+                    echo "  recent 2w          - Events published in the last 2 weeks"
+                    echo "  recent 1m          - Events published in the last month"
+                    echo "  probe              - Probe all 88 feeds, write report.md"
+                    echo "  probe --timeout 15 - Probe with custom timeout"
+                    ;;
+                *)
+                    require_mongo
+                    {{python}} misp_show.py "$subcmd" $rest
+                    ;;
+            esac
+            ;;
+        reports)
             require_mongo
             {{python}} reports_cli.py list
             ;;
+        actors)
+            case "$subcmd" in
+                list)
+                    require_mongo
+                    {{python}} actors_cli.py list $rest
+                    ;;
+                profile)
+                    require_mongo
+                    {{python}} actors_cli.py profile $rest
+                    ;;
+                "")
+                    echo "Usage: just show actors <name|list|profile>"
+                    echo ""
+                    echo "  \"APT28\"            - Full detail view for one actor"
+                    echo "  list origin        - List actors grouped by origin country"
+                    echo "  list origin SE     - List actors originating from SE"
+                    echo "  list region DE     - List actors targeting DE (Germany)"
+                    echo "  list industry      - List actors grouped by targeted industry"
+                    echo "  profile SE         - Full threat profile for a region"
+                    ;;
+                *)
+                    require_mongo
+                    {{python}} actors_cli.py show "$subcmd"
+                    ;;
+            esac
+            ;;
+        darkweb)
+            case "$subcmd" in
+                gangs)
+                    require_mongo
+                    {{python}} sync_darkweb.py gangs $rest
+                    ;;
+                forums)
+                    require_mongo
+                    {{python}} sync_darkweb.py forums $rest
+                    ;;
+                "")
+                    echo "Usage: just show darkweb <gangs|forums>"
+                    echo ""
+                    echo "  gangs              - List ransomware gangs"
+                    echo "  gangs --online     - List online ransomware gangs only"
+                    echo "  forums             - List forums, markets, MaaS"
+                    echo "  forums --online    - List online forums/markets only"
+                    ;;
+                *)
+                    echo "Unknown darkweb subcommand: $subcmd"
+                    echo "Usage: just show darkweb <gangs|forums>"
+                    ;;
+            esac
+            ;;
+        cves)
+            if [ -z "$subcmd" ]; then
+                echo "Usage: just show cves <CVE-ID>"
+                echo ""
+                echo "  CVE-2024-21762     - Full CVE detail with actor/report cross-refs"
+            else
+                require_mongo
+                {{python}} cves_cli.py show "$subcmd"
+            fi
+            ;;
         *)
-            echo "Usage: just reports <sync|status|search|list>"
+            echo "Usage: just show <misp|reports|actors|darkweb|cves> <subcommand|item> [options]"
             echo ""
-            echo "  sync               - Fetch new RSS posts and extract actor intel via LLM"
-            echo "  sync --dry-run     - Show new posts without processing"
-            echo "  sync --feeds unit42 kaspersky  - Sync specific feeds only"
-            echo "  status             - Show report collection stats"
-            echo "  search \"APT28\"     - Search by actor, TTP, malware, CVE, etc."
-            echo "  search \"Stockholm\" --text  - Full-text search (includes article body)"
-            echo "  list               - List 20 most recent reports"
+            echo "  misp 3                       - Show event #3 from recent listing"
+            echo "  misp recent 7d               - Events published in the last 7 days"
+            echo "  misp probe                   - Probe all 88 feeds, write report.md"
+            echo "  reports list                 - List 20 most recent reports"
+            echo "  actors \"APT28\"               - Full detail view for one actor"
+            echo "  actors list origin SE        - List actors by origin country"
+            echo "  actors profile SE            - Full threat profile for a region"
+            echo "  darkweb gangs --online       - List online ransomware gangs"
+            echo "  darkweb forums               - List forums, markets, MaaS"
+            echo "  cves CVE-2024-21762          - Full CVE detail with cross-refs"
             ;;
     esac
 
-# Dark web intel: sync, status, search, gangs [--online], forums [--online]
-darkweb *args:
+# Generate threat report: just report <sector> <region> [--data-only]
+report *args:
     #!/usr/bin/env bash
     set -euo pipefail
-    all_args=({{args}})
-    action="${all_args[0]:-}"
-    args="${all_args[*]:1}"
-    require_mongo() {
-        if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
-            echo "Error: MongoDB is not running. Start it with: just db start" >&2
-            exit 1
-        fi
-    }
-    case "$action" in
-        sync)
-            require_mongo
-            {{python}} sync_darkweb.py sync $args
-            ;;
-        status)
-            require_mongo
-            {{python}} sync_darkweb.py status
-            ;;
-        search)
-            require_mongo
-            {{python}} sync_darkweb.py search "$args"
-            ;;
-        gangs)
-            require_mongo
-            {{python}} sync_darkweb.py gangs $args
-            ;;
-        forums)
-            require_mongo
-            {{python}} sync_darkweb.py forums $args
-            ;;
-        *)
-            echo "Usage: just darkweb <sync|status|search|gangs|forums>"
-            echo ""
-            echo "  sync               - Clone/pull deepdarkCTI, parse all, update DB"
-            echo "  sync --dry-run     - Parse and show stats without writing"
-            echo "  status             - Show dark web entity stats"
-            echo "  search \"LockBit\"   - Search by name, URL, attack type"
-            echo "  gangs              - List ransomware gangs"
-            echo "  gangs --online     - List online ransomware gangs only"
-            echo "  forums             - List forums, markets, MaaS"
-            echo "  forums --online    - List online forums/markets only"
-            ;;
-    esac
+    args="{{args}}"
 
-# Exploited CVEs: status, search <query>, show <CVE-ID>
-cves *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    all_args=({{args}})
-    action="${all_args[0]:-}"
-    args="${all_args[*]:1}"
-    require_mongo() {
-        if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
-            echo "Error: MongoDB is not running. Start it with: just db start" >&2
-            exit 1
-        fi
-    }
-    case "$action" in
-        status)
-            require_mongo
-            {{python}} cves_cli.py status
-            ;;
-        search)
-            require_mongo
-            {{python}} cves_cli.py search "$args"
-            ;;
-        show)
-            require_mongo
-            {{python}} cves_cli.py show "$args"
-            ;;
-        *)
-            echo "Usage: just cves <status|search|show>"
-            echo ""
-            echo "  status              - CVE stats: total, top vendors, vuln types"
-            echo "  search \"Fortinet\"   - Search by CVE ID, vendor, type"
-            echo "  show CVE-2024-21762 - Full CVE detail with actor/report cross-refs"
-            ;;
-    esac
+    # Parse arguments
+    sector=""
+    region=""
+    data_only=false
+    for a in $args; do
+        case "$a" in
+            --data-only) data_only=true ;;
+            *)
+                if [ -z "$sector" ]; then
+                    sector="$a"
+                elif [ -z "$region" ]; then
+                    region="$a"
+                fi
+                ;;
+        esac
+    done
 
-# Threat actors: sync, status, search, show, list, profile <CODE>
-actors *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    all_args=({{args}})
-    action="${all_args[0]:-}"
-    args="${all_args[*]:1}"
-    require_mongo() {
-        if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
-            echo "Error: MongoDB is not running. Start it with: just db start" >&2
-            exit 1
-        fi
-    }
-    case "$action" in
-        sync)
-            require_mongo
-            {{python}} sync_actors.py $args
-            ;;
-        status)
-            require_mongo
-            {{python}} actors_cli.py status
-            ;;
-        search)
-            require_mongo
-            {{python}} actors_cli.py search "$args"
-            ;;
-        show)
-            require_mongo
-            {{python}} actors_cli.py show "$args"
-            ;;
-        list)
-            require_mongo
-            {{python}} actors_cli.py list $args
-            ;;
-        profile)
-            require_mongo
-            {{python}} actors_cli.py profile $args
-            ;;
-        *)
-            echo "Usage: just actors <sync|status|search|show|list|profile>"
-            echo ""
-            echo "  sync               - Download & merge actor catalogs from 5 sources"
-            echo "  sync --dry-run     - Download and show stats without writing to DB"
-            echo "  sync --sources misp-galaxy mitre-attack  - Sync specific sources"
-            echo "  status             - Show actor catalog stats"
-            echo "  search \"APT28\"     - Search by name, alias, country, MITRE ID, etc."
-            echo "  show \"APT28\"       - Full detail view for one actor"
-            echo "  list origin        - List actors grouped by origin country"
-            echo "  list origin SE     - List actors originating from SE"
-            echo "  list region        - List actors grouped by targeted region"
-            echo "  list region DE     - List actors targeting DE (Germany)"
-            echo "  list industry      - List actors grouped by targeted industry"
-            echo "  profile SE         - Full threat profile for a region (origin, industries, TTPs)"
-            ;;
-    esac
+    if [ -z "$sector" ] || [ -z "$region" ]; then
+        echo "Usage: just report <sector> <region> [--data-only]"
+        echo ""
+        echo "  just report banking europe             - Full report (extract + LLM)"
+        echo "  just report banking europe --data-only - Extract data only (skip LLM)"
+        echo ""
+        echo "Sectors: banking, healthcare, energy, government, telecom, technology,"
+        echo "         manufacturing, retail, education, transport"
+        echo "Regions: europe, north-america, middle-east, east-asia, southeast-asia,"
+        echo "         south-asia, africa, south-america, oceania"
+        exit 1
+    fi
+
+    # Require MongoDB
+    if ! pgrep -f "mongod.*{{dbpath}}" > /dev/null 2>&1; then
+        echo "Error: MongoDB is not running. Start it with: just db start" >&2
+        exit 1
+    fi
+
+    # Extract data
+    datafile="/tmp/report-data-${sector}-${region}.txt"
+    echo "Extracting data for ${sector} in ${region}..."
+    {{python}} extract_report_data.py --sector "$sector" --region "$region" > "$datafile"
+
+    lines=$(wc -l < "$datafile")
+    echo "Extracted ${lines} lines of data to ${datafile}"
+
+    if [ "$data_only" = true ]; then
+        echo ""
+        cat "$datafile"
+        exit 0
+    fi
+
+    # Require claude CLI
+    if ! command -v claude &>/dev/null; then
+        echo "Error: claude CLI not found. Install from https://docs.anthropic.com/en/docs/claude-code" >&2
+        echo "You can still use --data-only to extract data without the LLM step."
+        exit 1
+    fi
+
+    # Render prompt (substitute placeholders)
+    today=$(date +%Y-%m-%d)
+    data=$(cat "$datafile")
+    prompt=$(cat PROMPT-sector-report.md)
+    prompt="${prompt//\{\{SECTOR\}\}/$sector}"
+    prompt="${prompt//\{\{REGION\}\}/$region}"
+    prompt="${prompt//\{\{DATE\}\}/$today}"
+    prompt="${prompt//\{\{DATA\}\}/$data}"
+
+    # Generate report
+    mkdir -p reports
+    outfile="reports/${sector}-${region}-${today}.md"
+    echo "Generating report via claude..."
+    echo "$prompt" | claude -p --dangerously-skip-permissions > "$outfile"
+
+    # Validate output
+    out_lines=$(wc -l < "$outfile")
+    if [ "$out_lines" -lt 20 ]; then
+        echo "Warning: output is only ${out_lines} lines — may be incomplete" >&2
+        echo "Check: ${outfile}"
+        exit 1
+    fi
+
+    echo "Report generated: ${outfile} (${out_lines} lines)"

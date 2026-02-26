@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Show MongoDB status across all user databases."""
 
-from pymongo import MongoClient
+from config import get_client
 
 
 def fmt_size(b):
@@ -15,7 +15,7 @@ def fmt_size(b):
 
 
 def main():
-    client = MongoClient("mongodb://127.0.0.1:27017")
+    client = get_client()
     result = client.admin.command("listDatabases")
     dbs = [d for d in result["databases"] if d["name"] not in ("admin", "config", "local")]
     dbs.sort(key=lambda d: d["sizeOnDisk"], reverse=True)

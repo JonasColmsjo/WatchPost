@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-from pymongo import MongoClient
+from config import get_db
 
 LAST_RESULTS_FILE = Path(__file__).parent / ".misp_recent_ids.json"
 
@@ -40,7 +40,7 @@ def fmt_event(event):
 
     split = ev.get("_attributes_split", False)
     if split:
-        db = MongoClient("mongodb://127.0.0.1:27017")["misp"]
+        db = get_db()
         extra = list(db.attributes.find({"_event_uuid": ev["uuid"]}))
         print(f"  IOCs:     {ev.get('_attribute_count', '?')} (split across collections)")
         attrs.extend(extra)
@@ -79,7 +79,7 @@ def main():
         sys.exit(1)
 
     query = " ".join(sys.argv[1:])
-    db = MongoClient("mongodb://127.0.0.1:27017")["misp"]
+    db = get_db()
 
     # Check if query is a row number from `just misp recent`
     if re.match(r"^\d+$", query) and LAST_RESULTS_FILE.exists():

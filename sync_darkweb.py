@@ -924,8 +924,9 @@ def main():
                         help="Action to perform (default: sync)")
     parser.add_argument("query", nargs="?", default="",
                         help="Search query (for search action)")
-    parser.add_argument("--mongo-uri", default="mongodb://127.0.0.1:27017")
-    parser.add_argument("--db", default="misp")
+    from config import MONGO_URI, MONGO_DB
+    parser.add_argument("--mongo-uri", default=MONGO_URI)
+    parser.add_argument("--db", default=MONGO_DB)
     parser.add_argument("--dry-run", action="store_true",
                         help="Parse and show stats without writing to MongoDB")
     parser.add_argument("--online", action="store_true",

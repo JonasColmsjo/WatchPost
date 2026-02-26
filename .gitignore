@@ -1,19 +1,11 @@
-# Data
 mongo-data/
 mongo-log/
 exports/
-.deepdarkcti/
-
-# Python
 __pycache__/
-*.py[cod]
-*$py.class
-
-# Generated/cached
+*.pyc
 .misp_recent_ids.json
 .reports_sync_progress.json
 threat-actor-galaxy.json
-report.md
-results.json
-growth_analysis.json
-sample_event.json
+.deepdarkcti/
+reports/
+.env

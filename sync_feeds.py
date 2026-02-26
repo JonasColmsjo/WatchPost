@@ -228,9 +228,10 @@ def main():
                         help="Only fetch events from this date onwards (YYYY-MM-DD, default: 2023-01-01)")
     parser.add_argument("--timeout", type=int, default=30,
                         help="HTTP timeout per request in seconds (default: 30)")
-    parser.add_argument("--mongo-uri", type=str, default="mongodb://127.0.0.1:27017",
+    from config import MONGO_URI, MONGO_DB
+    parser.add_argument("--mongo-uri", type=str, default=MONGO_URI,
                         help="MongoDB connection URI")
-    parser.add_argument("--db", type=str, default="misp", help="MongoDB database name (default: misp)")
+    parser.add_argument("--db", type=str, default=MONGO_DB, help="MongoDB database name")
     parser.add_argument("--feeds", type=str, nargs="*", default=None,
                         help="Feed names to sync (default: all 5 recommended feeds)")
     parser.add_argument("--dry-run", action="store_true", help="Show what would be downloaded without doing it")

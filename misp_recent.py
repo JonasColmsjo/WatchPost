@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from pymongo import MongoClient
+from config import get_db
 
 LAST_RESULTS_FILE = Path(__file__).parent / ".misp_recent_ids.json"
 
@@ -41,7 +41,7 @@ def main():
         print(f"Usage: {sys.argv[0]} <7d|2w|1m|3m|1y>")
         sys.exit(1)
 
-    db = MongoClient("mongodb://127.0.0.1:27017")["misp"]
+    db = get_db()
     results = list(
         db.events.find(
             {"Event.date": {"$gte": since_str}},

@@ -3,7 +3,7 @@
 
 import os
 from pathlib import Path
-from pymongo import MongoClient
+from config import get_client, get_db
 
 DBPATH = Path(__file__).parent / "mongo-data"
 
@@ -26,8 +26,8 @@ def dir_size(path):
 
 
 def main():
-    client = MongoClient("mongodb://127.0.0.1:27017")
-    db = client["misp"]
+    client = get_client()
+    db = get_db()
 
     # Overall DB size
     try:

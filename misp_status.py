@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Show MISP feed database status."""
 
-from pymongo import MongoClient
+from config import get_db
 
 
 def fmt_size(b):
@@ -15,7 +15,7 @@ def fmt_size(b):
 
 
 def main():
-    db = MongoClient("mongodb://127.0.0.1:27017")["misp"]
+    db = get_db()
     evts = db.events.count_documents({})
     attrs = db.attributes.count_documents({})
     stats = db.command("collStats", "events")
